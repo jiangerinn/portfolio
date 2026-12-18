@@ -158,9 +158,27 @@ dialog.project-dialog::backdrop{background:rgba(0,0,0,.82);backdrop-filter:blur(
 .dialog-title{font-size:clamp(25px,4vw,48px);line-height:.98;letter-spacing:-.07em;margin:15px 0 18px;text-transform:uppercase}
 .dialog-tags{color:var(--muted);font-size:9px;letter-spacing:.11em;line-height:1.8;text-transform:uppercase}
 .dialog-description{color:#b7b7b0;font-size:12px;line-height:1.9;margin-top:27px}
-.dialog-media img,.dialog-media video{display:block;width:100%;max-height:500px;object-fit:contain;background:#111;border:1px solid var(--soft)}
-.dialog-media .media-pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
-.dialog-media .media-pair img{aspect-ratio:4/3;object-fit:cover}
+.dialog-media{min-width:0;display:flex;flex-direction:column;gap:10px}
+.dialog-media img,.dialog-media video{display:block;width:100%;max-height:560px;object-fit:contain;background:#090909;border:1px solid var(--soft)}
+/* Unlimited project gallery: every file in projectData.images is rendered in order. */
+.dialog-media .media-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:2px;align-items:start}
+.dialog-media .media-gallery img{width:100%;height:auto;max-height:520px;aspect-ratio:4/3;object-fit:contain;background:#101010;border:1px solid var(--soft)}
+.dialog-media .media-count{margin:4px 0 0;color:var(--muted);font-size:8px;letter-spacing:.13em;text-transform:uppercase}
+.dialog-media .media-gallery img,.dialog-media>img{cursor:zoom-in;transition:border-color .2s ease,filter .2s ease}
+.dialog-media .media-gallery img:hover,.dialog-media>img:hover{border-color:var(--accent);filter:brightness(1.08)}
+dialog.image-lightbox{position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;padding:clamp(18px,4vw,56px);border:0;background:rgba(3,4,2,.96);color:var(--fg);}
+dialog.image-lightbox::backdrop{background:rgba(0,0,0,.94);backdrop-filter:blur(10px)}
+.lightbox-close{position:absolute;top:22px;right:clamp(18px,4vw,56px);z-index:2;background:#fff;color:#050505;border:0;padding:10px 14px;font-size:10px;font-weight:700;letter-spacing:.1em;cursor:pointer}
+.lightbox-close:hover{background:var(--accent)}
+.lightbox-figure{height:100%;width:100%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.lightbox-figure img{display:block;max-width:100%;max-height:calc(100dvh - 120px);width:auto;height:auto;object-fit:contain;border:1px solid rgba(255,255,255,.18);box-shadow:0 20px 80px rgba(0,0,0,.65);cursor:zoom-out}
+.lightbox-figure figcaption{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:center}
+.lightbox-hint{position:absolute;left:clamp(18px,4vw,56px);bottom:20px;color:#77786f;font-size:8px;letter-spacing:.12em;text-transform:uppercase}
+.snowstorm-frame{position:relative;isolation:isolate}
+.snowstorm-frame .snowstorm-placeholder{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.snowstorm-preview{position:absolute!important;inset:0;z-index:1;width:100%;height:100%;object-fit:cover}
+@media(max-width:680px){dialog.image-lightbox{padding:60px 12px 42px}.lightbox-close{top:12px;right:12px}.lightbox-figure img{max-height:calc(100dvh - 140px)}}
+@media(max-width:680px){.dialog-media .media-gallery{grid-template-columns:1fr;gap:9px}.dialog-media .media-gallery img{max-height:unset;aspect-ratio:auto}}
 
 @media(max-width:1000px){
   .intro-note{width:150px;left:3vw}.intro-note p{font-size:10px}
@@ -264,7 +282,12 @@ dialog.project-dialog::backdrop{background:rgba(0,0,0,.82);backdrop-filter:blur(
         <div class="node-heading"><canvas class="pixel-icon" width="16" height="16" data-pixel="conch"></canvas><span class="node-title">( MUSICAL ARCHEO-CONCH )</span></div>
       </a>
       <a class="project-node node-06" href="#project-snowstorm" data-project="snowstorm" aria-label="Open A Murder at the Snowstorm Manor">
-        <div class="node-placeholder"><span class="snow-pixel">✳</span></div>
+        <div class="node-image-frame snowstorm-frame">
+          <div class="node-placeholder snowstorm-placeholder"><span class="snow-pixel">✳</span></div>
+          <video class="node-image snowstorm-preview" autoplay muted loop playsinline preload="metadata" aria-label="Snowstorm Manor animated project cover">
+            <source src="assets/snowposter.mp4" type="video/mp4">
+          </video>
+        </div>
         <div class="node-heading"><canvas class="pixel-icon" width="16" height="16" data-pixel="manor"></canvas><span class="node-title">( SNOWSTORM MANOR )</span></div>
       </a>
       <a class="project-node node-07" href="#project-collide" data-project="collide" aria-label="Open CollidE">
@@ -322,6 +345,15 @@ dialog.project-dialog::backdrop{background:rgba(0,0,0,.82);backdrop-filter:blur(
 <dialog class="project-dialog" id="project-dialog" aria-labelledby="dialog-title">
   <div class="dialog-head"><span>PROJECT FILE / DETAIL VIEW</span><button class="dialog-close" id="dialog-close" type="button">CLOSE ×</button></div>
   <div class="dialog-content" id="dialog-content"></div>
+</dialog>
+
+<dialog class="image-lightbox" id="image-lightbox" aria-label="Expanded project image">
+  <button class="lightbox-close" id="lightbox-close" type="button">CLOSE ×</button>
+  <figure class="lightbox-figure">
+    <img id="lightbox-image" src="" alt="">
+    <figcaption id="lightbox-caption"></figcaption>
+  </figure>
+  <div class="lightbox-hint">CLICK IMAGE / OUTSIDE OR PRESS ESC TO CLOSE</div>
 </dialog>
 
 <script>
@@ -395,24 +427,57 @@ function drawPixelHeading(){
 drawPixelHeading();
 window.addEventListener('resize',()=>requestAnimationFrame(drawPixelHeading),{passive:true});
 
+// Add as many still-image paths as needed to each images: [] array; all are rendered automatically.
 const projectData={
-  octopus:{number:'01 / INTERACTIVE VISUAL',title:'Mimic Octopus',tags:'TOUCHDESIGNER / ARDUINO / REAL-TIME VISUAL',description:'A sensor-driven visual experiment inspired by the mimic octopus and its ability to adapt its appearance. A TCS3200 colour sensor captures colour information from the audience; Arduino sends the input to TouchDesigner, where the parameters of the octopus visuals shift in response.',video:'assets/octopus.mp4',poster:'assets/octopus.JPG',images:['assets/octopus1.JPG','assets/octopus2.JPG','assets/octopus3.JPG']},
-  cosmos:{number:'02 / GENERATIVE VISUAL',title:'Pulse of the Cosmos',tags:'C++ / OPENFRAMEWORKS / ARDUINO / LIVE DATA',description:'An installation that gives cosmic-ray activity a physical form. Using openFrameworks and C++, the project processes live data and translates its movement into changes within a sculptural foam structure, with Arduino controlling the physical response.',video:'assets/cosmos1.mp4',poster:'assets/cosmos1.jpg',images:['assets/cosmos2.jpg','assets/cosmos3.jpg','assets/cosmos4.jpg']},
-  galdrastafir:{number:'03 / GENERATIVE DESIGN',title:'Galdrastafir',tags:'ARDUINO / JAVASCRIPT / INTERACTIVE INSTALLATION',description:'An interactive installation exploring the relationship between physical tactility and digital symbols. Based on the 24 Elder Futhark runes, each symbol is translated into geometric vectors. When physical pieces are placed on the altar, their digital coordinates combine and reconstruct a unique Icelandic stave.',video:'assets/Galdrastafirvideo.mp4',poster:'assets/Galdrastafir1.jpg',images:['assets/Galdrastafir2.jpg','assets/Galdrastafir3.jpg']},
-  indifferent:{number:'04 / DIGITAL ART',title:'The Cosmos Is Just Indifferent',tags:'TOUCHDESIGNER / AIGC / REAL-TIME VISUAL',description:'An audiovisual work about intrinsic value, external judgement and the scale of the universe. The project combines TouchDesigner and AI-assisted imagery to build a self-contained visual world, using generative forms and motion to translate philosophical ideas into an immersive digital experience.',video:'assets/cji.mp4',poster:'assets/cjiposter.jpg',images:['assets/cji1.jpg','assets/cji2.jpg']},
-  conch:{number:'05 / AUDIO VISUAL',title:'Musical Archeo-Conch',tags:'MAX/MSP / AUDIO REACTIVE / 3D FORM',description:'An experiment in mapping invisible audio data into three-dimensional forms. Set in a fictional digital archaeological site, the project uses Max/MSP to create a frequency-sensitive organism that changes in response to sound.',video:'assets/conch.mp4',poster:'assets/conch1.jpg',images:['assets/conch2.jpg','assets/conch3.jpg']},
-  snowstorm:{number:'06 / GAME DESIGN',title:'A Murder at the Snowstorm Manor',tags:'P5.JS / GAME DESIGN / VISUAL STORYTELLING',description:'An illustrated detective mystery set in a snow-covered, isolated manor. Built with p5.js, the project combines narrative design, hand-drawn visual language and interactive exploration to create a compact mystery experience.',video:'assets/snowstorm.mp4',poster:null,extraVideo:'assets/snowposter.mp4',images:[]},
+  octopus:{number:'01 / INTERACTIVE VISUAL',title:'Mimic Octopus',tags:'TOUCHDESIGNER / ARDUINO / REAL-TIME VISUAL',description:'A sensor-driven visual experiment inspired by the mimic octopus and its ability to adapt its appearance. A TCS3200 colour sensor captures colour information from the audience; Arduino sends the input to TouchDesigner, where the parameters of the octopus visuals shift in response.',video:'assets/octopus.mp4',poster:'assets/octopus.JPG',images:['assets/octopus.JPG','assets/octopus1.JPG','assets/octopus2.JPG','assets/octopus3.JPG']},
+  cosmos:{number:'02 / GENERATIVE VISUAL',title:'Pulse of the Cosmos',tags:'C++ / OPENFRAMEWORKS / ARDUINO / LIVE DATA',description:'An installation that gives cosmic-ray activity a physical form. Using openFrameworks and C++, the project processes live data and translates its movement into changes within a sculptural foam structure, with Arduino controlling the physical response.',video:'assets/cosmos1.mp4',poster:'assets/cosmos1.jpg',images:['assets/cosmos1.jpg','assets/cosmos2.jpg','assets/cosmos3.jpg','assets/cosmos4.jpg']},
+  galdrastafir:{number:'03 / GENERATIVE DESIGN',title:'Galdrastafir',tags:'ARDUINO / JAVASCRIPT / INTERACTIVE INSTALLATION',description:'An interactive installation exploring the relationship between physical tactility and digital symbols. Based on the 24 Elder Futhark runes, each symbol is translated into geometric vectors. When physical pieces are placed on the altar, their digital coordinates combine and reconstruct a unique Icelandic stave.',video:'assets/Galdrastafirvideo.mp4',poster:'assets/Galdrastafir1.jpg',images:['assets/Galdrastafir2.jpg','assets/Galdrastafir3.jpg','assets/Galdrastafir4.jpg','assets/Galdrastafir5.jpg','assets/Galdrastafir6.jpg']},
+  indifferent:{number:'04 / DIGITAL ART',title:'The Cosmos Is Just Indifferent',tags:'TOUCHDESIGNER / AIGC / REAL-TIME VISUAL',description:'An audiovisual work about intrinsic value, external judgement and the scale of the universe. The project combines TouchDesigner and AI-assisted imagery to build a self-contained visual world, using generative forms and motion to translate philosophical ideas into an immersive digital experience.',video:'assets/cji.mp4',poster:'assets/cjiposter.jpg',images:['assets/cjiposter.jpg','assets/cji1.jpg','assets/cji2.jpg','assets/cji3.jpg','assets/cji4.jpg']},
+  conch:{number:'05 / AUDIO VISUAL',title:'Musical Archeo-Conch',tags:'MAX/MSP / AUDIO REACTIVE / 3D FORM',description:'An experiment in mapping invisible audio data into three-dimensional forms. Set in a fictional digital archaeological site, the project uses Max/MSP to create a frequency-sensitive organism that changes in response to sound.',video:'assets/conch.mp4',poster:'assets/conch1.jpg',images:['assets/conch1.jpg','assets/conch2.jpg','assets/conch3.jpg']},
+  snowstorm:{number:'06 / GAME DESIGN',title:'A Murder at the Snowstorm Manor',tags:'P5.JS / GAME DESIGN / VISUAL STORYTELLING',description:'An illustrated detective mystery set in a snow-covered, isolated manor. Built with p5.js, the project combines narrative design, hand-drawn visual language and interactive exploration to create a compact mystery experience.',video:'assets/snowposter.mp4',poster:null,extraVideo:'assets/snowstorm.mp4',videoLabels:['PROJECT COVER / MOTION POSTER','GAMEPLAY DEMO'],images:[]},
   collide:{number:'07 / DIGITAL FASHION',title:'CollidE',tags:'CLO3D / DIGITAL FASHION / CONCEPT DEVELOPMENT',description:'A digital fashion concept examining the relationship between AI, authority and personal autonomy. The garment language draws on images of angels and divinity, translating ideas of power and technological dependence into silhouette, material and motion.',video:'assets/conceptvideo.mp4',poster:'assets/cloth1.jpg',images:['assets/cloth1.jpg','assets/cloth2.jpg']},
   collar:{number:'08 / PRODUCT DESIGN',title:'Smart Collar for Therapy Dog',tags:'UI / UX / PRODUCT CONCEPT',description:'A product concept focused on the wellbeing of therapy dogs. The project considers how a wearable device and supporting digital experience could help caregivers better understand a therapy dog’s physical and emotional needs.',video:null,poster:'assets/collar1.jpg',images:['assets/collar1.jpg','assets/collar2.jpg','assets/collar3.jpg']},
   physi:{number:'09 / AR EXPERIENCE',title:'PhysiARound',tags:'UI / UX / AUGMENTED REALITY',description:'An interactive concept designed to make complex physics more approachable through everyday exploration. The project investigates how an augmented experience can help people encounter scientific ideas through visual interaction and shared discovery.',video:null,poster:'assets/physic1.jpg',images:['assets/physic1.jpg','assets/physic2.jpg','assets/physic3.jpg']}
 };
 const dialog=document.getElementById('project-dialog');
 const dialogContent=document.getElementById('dialog-content');
-function openProject(key){const p=projectData[key];if(!p)return;const videos=[p.video,p.extraVideo].filter(Boolean).map((src,i)=>`<video controls playsinline preload="none" ${i===0&&p.poster?`poster="${p.poster}"`:''}><source src="${src}" type="video/mp4"></video>`).join('');const poster=!p.video&&p.poster?`<img src="${p.poster}" alt="${p.title}">`:'';const images=p.images?.length?`<div class="media-pair">${p.images.map((src,i)=>`<img src="${src}" alt="${p.title} — image ${i+1}" loading="lazy">`).join('')}</div>`:'';dialogContent.innerHTML=`<div><div class="dialog-number">${p.number}</div><h2 class="dialog-title" id="dialog-title">( ${p.title} )</h2><div class="dialog-tags">${p.tags}</div><div class="dialog-description">${p.description}</div></div><div class="dialog-media">${videos}${poster}${images}</div>`;dialog.showModal();document.body.style.overflow='hidden';}
+function openProject(key){
+  const p=projectData[key];
+  if(!p)return;
+  const videos=[p.video,p.extraVideo].filter(Boolean).map((src,i)=>`${p.videoLabels?.[i]?`<div class="media-count">${p.videoLabels[i]}</div>`:''}<video controls playsinline preload="metadata" ${i===0&&p.poster?`poster="${p.poster}"`:''}><source src="${src}" type="video/mp4"></video>`).join('');
+  // Render the complete image array. There is no two-image limit; the gallery grows by rows.
+  const images=Array.isArray(p.images)&&p.images.length
+    ? `<div class="media-count">VISUAL DOCUMENTATION / ${String(p.images.length).padStart(2,'0')} IMAGES</div><div class="media-gallery">${p.images.map((src,i)=>`<img src="${src}" alt="${p.title} — image ${i+1}" loading="lazy">`).join('')}</div>`
+    : '';
+  // Keep a still poster only for image-only projects that have no gallery array.
+  const poster=!p.video&&!p.images?.length&&p.poster?`<img src="${p.poster}" alt="${p.title}">`:'';
+  dialogContent.innerHTML=`<div><div class="dialog-number">${p.number}</div><h2 class="dialog-title" id="dialog-title">( ${p.title} )</h2><div class="dialog-tags">${p.tags}</div><div class="dialog-description">${p.description}</div></div><div class="dialog-media">${videos}${poster}${images}</div>`;
+  dialog.showModal();
+  document.body.style.overflow='hidden';
+}
 document.querySelectorAll('.project-node').forEach(node=>node.addEventListener('click',e=>{e.preventDefault();openProject(node.dataset.project)}));
 function closeProject(){dialog.close();document.body.style.overflow=''}
 document.getElementById('dialog-close').addEventListener('click',closeProject);
 dialog.addEventListener('click',e=>{if(e.target===dialog)closeProject()});dialog.addEventListener('close',()=>document.body.style.overflow='');
+
+// Click any project still image to inspect it at full size. The image viewer is a
+// second native dialog so keyboard Escape, focus handling and the underlying
+// project detail view continue to work naturally.
+const imageLightbox=document.getElementById('image-lightbox');
+const lightboxImage=document.getElementById('lightbox-image');
+const lightboxCaption=document.getElementById('lightbox-caption');
+function closeImageLightbox(){if(imageLightbox.open)imageLightbox.close();}
+dialogContent.addEventListener('click',e=>{
+  const img=e.target.closest('.dialog-media img');
+  if(!img)return;
+  lightboxImage.src=img.currentSrc||img.src;
+  lightboxImage.alt=img.alt||'Expanded project image';
+  lightboxCaption.textContent=img.alt||'';
+  imageLightbox.showModal();
+});
+document.getElementById('lightbox-close').addEventListener('click',closeImageLightbox);
+imageLightbox.addEventListener('click',e=>{if(e.target===imageLightbox||e.target===lightboxImage)closeImageLightbox();});
+imageLightbox.addEventListener('close',()=>{lightboxImage.removeAttribute('src');});
 
 document.getElementById('brand-home').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 
