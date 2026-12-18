@@ -441,6 +441,14 @@ const projectData={
 };
 const dialog=document.getElementById('project-dialog');
 const dialogContent=document.getElementById('dialog-content');
+// Stop any project soundtrack or video audio whenever a project/lightbox is closed.
+// Resetting playback also prevents audio from continuing behind the page or another dialog.
+function stopProjectPlayback(){
+  dialog.querySelectorAll('audio, video').forEach(media=>{
+    try{media.pause();}catch(_){}
+    try{media.currentTime=0;}catch(_){}
+  });
+}
 function openProject(key){
   const p=projectData[key];
   if(!p)return;
@@ -456,9 +464,11 @@ function openProject(key){
   document.body.style.overflow='hidden';
 }
 document.querySelectorAll('.project-node').forEach(node=>node.addEventListener('click',e=>{e.preventDefault();openProject(node.dataset.project)}));
-function closeProject(){dialog.close();document.body.style.overflow=''}
+function closeProject(){stopProjectPlayback();dialog.close();document.body.style.overflow=''}
 document.getElementById('dialog-close').addEventListener('click',closeProject);
-dialog.addEventListener('click',e=>{if(e.target===dialog)closeProject()});dialog.addEventListener('close',()=>document.body.style.overflow='');
+dialog.addEventListener('click',e=>{if(e.target===dialog)closeProject()});
+// Also catches native dialog dismissal, including the Escape key.
+dialog.addEventListener('close',()=>{stopProjectPlayback();document.body.style.overflow=''});
 
 // Click any project still image to inspect it at full size. The image viewer is a
 // second native dialog so keyboard Escape, focus handling and the underlying
@@ -466,7 +476,11 @@ dialog.addEventListener('click',e=>{if(e.target===dialog)closeProject()});dialog
 const imageLightbox=document.getElementById('image-lightbox');
 const lightboxImage=document.getElementById('lightbox-image');
 const lightboxCaption=document.getElementById('lightbox-caption');
-function closeImageLightbox(){if(imageLightbox.open)imageLightbox.close();}
+function closeImageLightbox(){
+  // If a project video was playing behind the enlarged image, stop it too.
+  stopProjectPlayback();
+  if(imageLightbox.open)imageLightbox.close();
+}
 dialogContent.addEventListener('click',e=>{
   const img=e.target.closest('.dialog-media img');
   if(!img)return;
@@ -477,7 +491,10 @@ dialogContent.addEventListener('click',e=>{
 });
 document.getElementById('lightbox-close').addEventListener('click',closeImageLightbox);
 imageLightbox.addEventListener('click',e=>{if(e.target===imageLightbox||e.target===lightboxImage)closeImageLightbox();});
-imageLightbox.addEventListener('close',()=>{lightboxImage.removeAttribute('src');});
+imageLightbox.addEventListener('close',()=>{
+  stopProjectPlayback();
+  lightboxImage.removeAttribute('src');
+});
 
 document.getElementById('brand-home').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 
