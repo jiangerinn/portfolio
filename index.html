@@ -158,8 +158,8 @@ body.mode-design .design-view{display:block}
 .depth-card:hover,.depth-card:focus-visible{z-index:30;transform:translateZ(180px) rotateY(0deg) rotateZ(0deg) translateY(-8px) scale(1.09);filter:drop-shadow(0 34px 32px rgba(0,0,0,.28))}
 .depth-card:focus-visible .depth-media{outline:2px solid var(--accent);outline-offset:5px}
 .depth-media{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;background:transparent}
-.depth-media img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
-.depth-card:hover .depth-media img{transform:scale(1.03)}
+.depth-media img,.depth-media canvas{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.depth-card:hover .depth-media img,.depth-card:hover .depth-media canvas{transform:scale(1.03)}
 .depth-badge{position:absolute;left:8px;top:8px;background:var(--accent);color:#0B0B0A;font-size:9px;font-weight:800;letter-spacing:.12em;padding:3px 6px;text-transform:uppercase}
 
 /* Biopunk layer: specimen tags, scan line, growth pulse, living background */
@@ -184,6 +184,9 @@ body.mode-design .bio-canvas{display:block}
 @keyframes bioBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.5)}}
 @media (prefers-reduced-motion:reduce){.depth-card:hover .depth-media::after,.bio-pulse-line i::after{animation:none}}
 
+/* Download protection */
+img,canvas,video{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+
 /* Modal project viewer */
 dialog.project-dialog{width:min(1060px,92vw);max-height:88vh;padding:0;border:1px solid rgba(255,255,255,.5);background:#090909;color:var(--fg);box-shadow:0 30px 120px rgba(0,0,0,.85)}
 dialog.project-dialog.is-design-theme{background:#F3F3EF;color:#0B0B0A;border-color:rgba(11,11,10,.35)}
@@ -203,14 +206,14 @@ dialog.is-design-theme .dialog-number{background:var(--accent);color:#0B0B0A;dis
 .dialog-tags{color:var(--muted);font-size:9px;letter-spacing:.11em;line-height:1.8;text-transform:uppercase}
 .dialog-description{font-size:12px;line-height:1.85;margin-top:20px}
 .dialog-media{min-width:0;display:flex;flex-direction:column;gap:12px}
-.dialog-media img,.dialog-media video{display:block;width:100%;max-height:560px;object-fit:contain;cursor:zoom-in}
+.dialog-media img,.dialog-media canvas,.dialog-media video{display:block;width:100%;max-height:560px;object-fit:contain;cursor:zoom-in}
 .dialog-media .media-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.dialog-media .media-gallery img{width:100%;height:auto;aspect-ratio:4/3;object-fit:contain}
+.dialog-media .media-gallery img,.dialog-media .media-gallery canvas{width:100%;height:auto;aspect-ratio:4/3;object-fit:contain}
 .tile-toggle{display:inline-flex;gap:8px;margin-top:16px}
 .tile-toggle button{border:1px solid #0B0B0A;background:transparent;color:#0B0B0A;padding:6px 10px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
 .tile-toggle button.is-active{background:var(--accent)}
 .pattern-tile-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0;border:1px solid rgba(11,11,10,.2)}
-.pattern-tile-grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.pattern-tile-grid img,.pattern-tile-grid canvas{width:100%;aspect-ratio:1;object-fit:cover;display:block}
 
 dialog.image-lightbox{position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;padding:clamp(18px,4vw,56px);border:0;background:rgba(3,4,2,.96);color:#f3f3ef}
 .lightbox-close{position:absolute;top:22px;right:clamp(18px,4vw,56px);background:#fff;color:#050505;border:0;padding:10px 14px;font-size:10px;font-weight:700;cursor:pointer}
@@ -522,7 +525,7 @@ function openArtProject(key){
   const p=projectData[key];if(!p)return;
   dialog.classList.remove('is-design-theme');
   dialogHeadLabel.textContent='PROJECT FILE / DETAIL VIEW';
-  const vid=p.video?`<video controls playsinline preload="metadata" ${p.poster?`poster="${p.poster}"`:''}><source src="${p.video}" type="video/mp4"></video>`:'';
+  const vid=p.video?`<video controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsinline preload="metadata" ${p.poster?`poster="${p.poster}"`:''}><source src="${p.video}" type="video/mp4"></video>`:'';
   const imgs=(p.images||[]).length?`<div class="media-gallery">${p.images.map((s,i)=>`<img src="${s}" alt="${p.title} ${i+1}" loading="lazy">`).join('')}</div>`:'';
   dialogContent.innerHTML=`<div><div class="dialog-number">${p.number}</div><h2 class="dialog-title">( ${p.title} )</h2><div class="dialog-tags">${p.tags}</div><div class="dialog-description">${p.description}</div></div><div class="dialog-media">${vid}${imgs}</div>`;
   dialog.showModal();document.body.style.overflow='hidden';
@@ -556,8 +559,8 @@ const imageLightbox=document.getElementById('image-lightbox');
 const lightboxImage=document.getElementById('lightbox-image');
 const lightboxCaption=document.getElementById('lightbox-caption');
 dialogContent.addEventListener('click',e=>{
-  const img=e.target.closest('img');if(!img)return;
-  lightboxImage.src=img.currentSrc||img.src;lightboxImage.alt=img.alt||'';lightboxCaption.textContent=img.alt||'';
+  const img=e.target.closest('img,canvas');if(!img)return;
+  const _alt=img.dataset.alt||img.alt||'';lightboxImage.src=img.dataset.src||img.currentSrc||img.src;lightboxImage.alt=_alt;lightboxCaption.textContent=_alt;
   imageLightbox.showModal();
 });
 document.getElementById('lightbox-close').addEventListener('click',()=>imageLightbox.close());
@@ -722,6 +725,26 @@ document.addEventListener('error', function(event) {
     };
     frame();
   }catch(_){/* background is optional */}
+})();
+
+// Download protection: images are painted onto <canvas> (no <img> to save), media can't be dragged or right-clicked
+(function(){
+  const MAX=2200;
+  function swap(img){
+    if(img.id==='lightbox-image'||img.dataset.swapped||!img.naturalWidth)return;
+    const k=Math.min(1,MAX/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    try{c.getContext('2d').drawImage(img,0,0,c.width,c.height);}catch(_){return;}
+    c.className=img.className;c.setAttribute('role','img');c.setAttribute('aria-label',img.alt||'');
+    c.dataset.src=img.currentSrc||img.src;c.dataset.alt=img.alt||'';c.dataset.swapped='1';
+    img.replaceWith(c);
+  }
+  document.addEventListener('load',e=>{if(e.target instanceof HTMLImageElement)swap(e.target);},true);
+  document.querySelectorAll('img').forEach(i=>{if(i.complete)swap(i);});
+  const media='img,canvas,video,picture';
+  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest(media))e.preventDefault();});
+  document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest(media))e.preventDefault();});
 })();
 
 </script>
